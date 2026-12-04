@@ -398,6 +398,43 @@ function controlledTransport(h, implementation) {
     assert.equal(JSON.parse(later.w.sessionStorage.getItem('mg_card_touch_v1')).expires_at, cardTime + 22 * 60000 + cardTtl);
     [first, arrival, next, returnToForm, later].forEach(close); checks++;
   }
+  // A restored older document must adopt a later touch from this tab, including
+  // when its own original touch expired. Reading must not remove or renew it.
+  {
+    const old = cardPage(), later = cardPage({ now: cardTime + 20 * 60000 });
+    const latest = later.w.sessionStorage.getItem('mg_card_touch_v1');
+    // JSDOM windows have separate storage; copy the shared-tab state a restored
+    // document would observe after the later landing wrote sessionStorage.
+    old.w.sessionStorage.setItem('mg_card_touch_v1', latest);
+    old.clock.now = cardTime + 31 * 60000;
+    assertCard(cardPayload(old), cardTime + 20 * 60000);
+    assert.equal(old.w.sessionStorage.getItem('mg_card_touch_v1'), latest);
+    assert.equal(count(old, 'mg_card_entry'), 1, 'history restoration is not a new tagged document');
+    old.clock.now = cardTime + 50 * 60000;
+    assert.equal(old.w.MG_CAMPAIGN.getCard(), null); assertNoCard(cardPayload(old));
+    assert.equal(old.w.sessionStorage.getItem('mg_card_touch_v1'), null);
+    close(old); close(later); checks++;
+  }
+  // Missing, malformed or older storage cannot discard a newer valid in-memory
+  // touch, including a landing whose storage write was blocked.
+  {
+    const old = cardPage(), older = old.w.sessionStorage.getItem('mg_card_touch_v1'); close(old);
+    for (const retained of [null, '{broken', older]) {
+      const h = cardPage({ now: cardTime + 10 * 60000 });
+      if (retained === null) h.w.sessionStorage.removeItem('mg_card_touch_v1');
+      else h.w.sessionStorage.setItem('mg_card_touch_v1', retained);
+      assertCard(cardPayload(h), cardTime + 10 * 60000);
+      h.clock.now = cardTime + 40 * 60000; assertNoCard(cardPayload(h));
+      close(h); checks++;
+    }
+    // A new document captures memory even when only setItem is unavailable.
+    const dom = new JSDOM('', { url: cardUrl, runScripts: 'outside-only' }), w = dom.window;
+    w.Date.now = () => cardTime + 10 * 60000;
+    Object.defineProperty(w, 'sessionStorage', { value: { getItem: () => older, setItem() { throw Error('write blocked'); }, removeItem() {} } });
+    w.eval(read('assets/campaign-context.js'));
+    assertCard(cardPayload({ w }), cardTime + 10 * 60000);
+    dom.window.close(); checks++;
+  }
   // Marker matching is exact, single-valued and restricted to the landing path.
   for (const suffix of ['/estimate/', '/estimate/?card_entry=', '/estimate/?card_entry=other',
     '/estimate/?card_entry=Owner_Card', '/estimate/?card_entry=owner_card%20', '/estimate/?card_entry=%ZZowner_card',

@@ -18,7 +18,7 @@ property wording without changing other pages' shared-helper defaults.
 
 Validation: `npm ci --ignore-scripts --offline` and full `npm test` passed on
 Node 24.19.0, npm 12.1.0 and Python 3.14.10. Build/publish/privacy guards and all
-existing suites passed, including 109 shared-form contract groups and the added
+existing suites passed, including 114 shared-form contract groups and the added
 rendered card scenarios. Transport and telemetry were mocked; no live inquiry
 was submitted. The pinned npm was installed in a task-local tool directory,
 without changing dependencies or the system package manager.

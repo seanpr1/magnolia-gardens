@@ -78,10 +78,17 @@
   }
   function getCard() {
     cardMemory = cleanCard(cardMemory);
-    if (!cardMemory) {
-      try { sessionStorage.removeItem(CARD_KEY); } catch (_) {}
-      return null;
-    }
+    // History/BFCache can restore a document whose memory predates a later
+    // marked landing in this tab. Use that newer validated touch, without
+    // capturing the URL again or extending either timestamp. If a storage
+    // read/write failed, keep the valid current-page fallback instead.
+    try {
+      var raw = sessionStorage.getItem(CARD_KEY), retained = null;
+      try { retained = cleanCard(JSON.parse(raw)); } catch (_) {}
+      if (retained && (!cardMemory || retained.captured_at > cardMemory.captured_at)) cardMemory = retained;
+      if (!retained && raw !== null && sessionStorage.getItem(CARD_KEY) === raw) sessionStorage.removeItem(CARD_KEY);
+    } catch (_) {}
+    if (!cardMemory) return null;
     var snapshot = {};
     CARD_FIELDS.forEach(function (key) { snapshot[key] = cardMemory[key]; });
     return snapshot;
