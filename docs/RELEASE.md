@@ -47,6 +47,26 @@ quote page, retaining fixed tags where safe. Do not delete the entry after cards
 are distributed. Restore only the specific failed integration/task change from
 its backup, preserving newer edits, then recheck route and delivery evidence.
 
+### Draft preview and browser verification — December 4, 2026
+
+[Draft PR #34](https://github.com/seanpr1/magnolia-gardens/pull/34) contains application
+revision `d95cd7eb18a55814000c42e7c8e88cbe67eb9e28`. GitHub Site checks #175 (push)
+and #176 (PR) passed. The [Netlify draft](https://deploy-preview-34--heartfelt-halva-7fa350.netlify.app)
+identified that clean revision. At 13:37 Eastern, both `/card` and `/card/` returned
+302 to the exact fixed tagged `/estimate/` target, followed by HTTP 200. The target
+HTML matched the local build after removing only Netlify’s injected preview toolbar. This proves the Netlify preview route,
+not production Cloudflare dashboard rules or a production release.
+
+[Visually inspected screenshots](card-flow-2026-12-04/README.md) record the clean
+application revision at 320px, 390px and 1440px. All 32 isolated Chrome assertions
+passed, including keyboard access, no overflow, 50px controls, project round-trip
+retention, native no-JavaScript fallback, invalid inputs, one mocked phone-only
+request and terminal acceptance/rejection/network recovery. Three requests were
+intercepted; no external telemetry or live requests occurred. Final screenshots
+were captured after viewport painting completed. Physical-device and real-service
+limits above remain open. The accompanying screenshot/receipt commit changes
+no deployed application bytes.
+
 ## Published: Visible optional service and location — November 5, 2026 Eastern
 
 Sean approved publication in this implementation thread. [PR #32](https://github.com/seanpr1/magnolia-gardens/pull/32)
