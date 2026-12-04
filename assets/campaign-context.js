@@ -2,7 +2,12 @@
    Contact fields and arbitrary URL query strings never enter this context. */
 (function () {
   'use strict';
+  if (window.MG_CAMPAIGN) return;
   var KEY = 'mg_campaign_v1', TTL = 30 * 60 * 1000;
+  var CARD_KEY = 'mg_card_touch_v1';
+  var CARD = { card_source: 'business_card', card_medium: 'print', card_campaign: 'evergreen',
+    card_variant: 'owner_card', card_entry_path: '/card', card_touch_version: '1' };
+  var CARD_FIELDS = Object.keys(CARD).concat(['card_touch_at']);
   var UTM = ['utm_source', 'utm_medium', 'utm_campaign', 'utm_content', 'utm_term'];
   function campaign(value) {
     if (typeof value !== 'string' || value.length > 100 || !/^[a-zA-Z0-9._~ -]*$/.test(value)) return '';
@@ -44,9 +49,59 @@
     if (memory.expires_at <= Date.now()) { memory = capture(); persist(); }
     return Object.assign({}, memory);
   }
+  function cleanCard(saved) {
+    var now = Date.now();
+    if (!saved || typeof saved !== 'object' || Array.isArray(saved) ||
+      Object.keys(saved).length !== CARD_FIELDS.length + 2 ||
+      !Object.keys(saved).every(function (key) { return CARD_FIELDS.concat(['captured_at', 'expires_at']).indexOf(key) >= 0; }) ||
+      !Object.keys(CARD).every(function (key) { return saved[key] === CARD[key]; }) ||
+      !Number.isSafeInteger(saved.captured_at) || saved.captured_at <= 0 || saved.captured_at > now ||
+      !Number.isSafeInteger(saved.expires_at) || saved.expires_at !== saved.captured_at + TTL || saved.expires_at <= now ||
+      saved.card_touch_at !== new Date(saved.captured_at).toISOString()) return null;
+    return Object.assign({}, saved);
+  }
+  function markedLanding() {
+    try {
+      if (location.pathname !== '/estimate/' && location.pathname !== '/estimate') return false;
+      var markers = new URLSearchParams(location.search).getAll('card_entry');
+      return markers.length === 1 && markers[0] === 'owner_card';
+    } catch (_) { return false; }
+  }
+  // Capture only at document initialization. Reads, submits and ordinary
+  // navigation must never renew this clock, including on a still-tagged page.
+  var cardMemory = null, cardEntry = markedLanding();
+  try { cardMemory = cleanCard(JSON.parse(sessionStorage.getItem(CARD_KEY))); } catch (_) {}
+  if (cardEntry) {
+    var cardNow = Date.now();
+    cardMemory = Object.assign({}, CARD, { card_touch_at: new Date(cardNow).toISOString(), captured_at: cardNow, expires_at: cardNow + TTL });
+    try { sessionStorage.setItem(CARD_KEY, JSON.stringify(cardMemory)); } catch (_) {}
+  }
+  function getCard() {
+    cardMemory = cleanCard(cardMemory);
+    if (!cardMemory) {
+      try { sessionStorage.removeItem(CARD_KEY); } catch (_) {}
+      return null;
+    }
+    var snapshot = {};
+    CARD_FIELDS.forEach(function (key) { snapshot[key] = cardMemory[key]; });
+    return snapshot;
+  }
   window.MG_CAMPAIGN = {
     get: get,
+    getCard: getCard,
+    isCardEntry: function () { return cardEntry; },
     apply: function (payload) {
+      var appliedCard = null;
+      // Caller/hidden-input metadata is never authoritative. Even an expired
+      // or missing context removes all seven fields before the request leaves.
+      try {
+        CARD_FIELDS.forEach(function (key) { payload.delete(key); });
+        var card = getCard();
+        if (card) {
+          CARD_FIELDS.forEach(function (key) { payload.set(key, card[key]); });
+          appliedCard = card;
+        }
+      } catch (_) { /* Attribution is optional; never block a request. */ }
       try {
         var current = get(), submittingPath = pagePath(location.pathname);
         UTM.forEach(function (key) { payload.set(key, current[key]); });
@@ -56,6 +111,7 @@
         payload.set('page_url', location.origin + submittingPath);
         payload.set('referrer', current.landing_referrer);
       } catch (_) { /* Attribution is optional; never block a request. */ }
+      return appliedCard;
     }
   };
 })();

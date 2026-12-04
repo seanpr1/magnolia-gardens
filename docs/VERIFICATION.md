@@ -1,5 +1,55 @@
 # Form measurement and delivery verification
 
+## Business-card contract and launch checks — December 4, 2026
+
+The card flow is a draft until the production revision and both redirect paths
+are verified after an authorized release. The QR payload is the owned `/card`
+URL. `mg_card_entry` counts qualifying **tagged landing document loads**, including
+reloads and shared/bookmarked tagged URLs. It does not establish unique people,
+physical scans or distributed cards. Retained context on internal navigation
+must not emit another entry. No card traffic before launch is not a failure.
+
+First-touch UTMs and the independent card touch are overlapping attribution
+views. A Google/referral visit followed by a marked card landing keeps its original
+campaign and adds seven separate `card_*` fields. Website first touch does not
+claim to reproduce GA4 acquisition rules. The card context lasts 30 minutes from
+the latest marked document, never from a getter, submit or ordinary navigation.
+Storage errors retain current-page memory only; no-JavaScript native form fallback
+remains usable, but new client-side attribution is not guaranteed without scripts.
+
+`npm test` checks the exact fixed redirect rules, verbatim build publication and
+private-source exclusions; fresh/prior-source context; navigation, duplicate and
+invalid markers, stored-value validation, fixed expiry and no same-document
+recapture; removal/replacement of caller-supplied card fields; rendered phone-only
+and full-detail requests; terminal outcomes and nonthrowing privacy-safe metrics.
+All transport and telemetry are mocked. Hosted redirects, provider acceptance,
+workflow configuration, actual Jobber receipt and customer acknowledgment are
+separate evidence. A browser success event establishes only provider HTTP acceptance.
+
+For the existing weekly review, read `/version.json`, then GET `/card` and `/card/`.
+Record the revision, status/redirect chain and final URL. Both must return a 302
+to `/estimate/` with exactly `utm_source=business_card`, `utm_medium=print`,
+`utm_campaign=evergreen`, `utm_content=owner_card`, and `card_entry=owner_card`.
+Check that the final page is usable. A diagnostic-tool 403 or inaccessible source
+is an unverified check, not proof of a customer outage. Do not submit live inquiries
+without the separate required authorization.
+
+Weekly reporting uses the last seven complete America/New_York days. Keep tagged
+loads/sessions (with their actual unit), operational accepted submissions deduplicated
+by intake reference, confirmed Jobber requests, delivery mismatches, acknowledgment,
+and explicitly linked quotes/jobs separate. Analytics-only acceptances are labeled
+as such. Do not sum `mg_form_accepted`, `lead_submit` and `generate_lead`; they are
+aliases for one accepted attempt. Use rates only with compatible scope, periods
+and deduplication. Do not sum original-source and card-assisted counts as new leads,
+or equate quote/contract values with collected revenue or profit. Reloads, blockers,
+direct calls, shared URLs, cross-device use and expiry limit attribution.
+
+Account-side GA4 event dimensions and provider-to-Jobber mappings need independent
+inspection/read-back. Browser payloads cannot certify either. Record the actual
+launch/measurement-change date only after deployment verification; small samples
+cannot establish conversion improvement. Private mappings, task identifiers,
+customer records and execution evidence stay outside this public repository.
+
 ## What each outcome means
 
 | Signal | Definition | Counting rule |

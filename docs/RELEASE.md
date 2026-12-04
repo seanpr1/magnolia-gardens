@@ -1,5 +1,52 @@
 # Website release record
 
+## DRAFT: Owned card inquiry flow — December 4, 2026 Eastern
+
+Branch `codex/card-inquiry-flow-2026-12-04` starts from current remote main
+`6af469838f5bd72a31762a435be35760f25cbd39`. The older local checkout's uncommitted
+work was preserved. Open historical PR #15 was inspected; its modal-stacking
+change is already incorporated in main and is unrelated to this draft.
+
+The draft adds fixed `/card` and `/card/` 302 routes, publishes `_redirects`
+through the existing build allowlist, refines the existing estimate page for
+residential/commercial property inquiries, and adds separate validated card-touch
+attribution without replacing first touch. The phone remains the sole required
+field. The existing transport, validation, optional fields and terminal recovery
+remain; no parallel Zap or browser resend is added. Fixed card event properties
+use the same submitted snapshot as the payload. Generic quote-page SMS copy uses
+property wording without changing other pages' shared-helper defaults.
+
+Validation: `npm ci --ignore-scripts --offline` and full `npm test` passed on
+Node 24.19.0, npm 12.1.0 and Python 3.14.10. Build/publish/privacy guards and all
+existing suites passed, including 109 shared-form contract groups and the added
+rendered card scenarios. Transport and telemetry were mocked; no live inquiry
+was submitted. The pinned npm was installed in a task-local tool directory,
+without changing dependencies or the system package manager.
+
+Production preflight at 13:27 Eastern returned clean main
+`6af469838f5bd72a31762a435be35760f25cbd39`, Cloudflare Pages deployment
+`https://f0723f14.magnolia-gardens.pages.dev`. GETs to both card paths returned
+404 before implementation. Source has no Pages Functions, Worker or competing
+route. Dashboard interception remains a separate authenticated-hosting check.
+This draft has not changed production. See the PR for final preview/revision
+and responsive screenshot evidence.
+
+Release gates: owner authorization for merge/publication; verify hosted preview
+and production revision; GET both card paths and record their actual 302 chain,
+fixed tagged target and final 200; inspect mobile/call/text behavior. Read-only
+weekly route verification follows [VERIFICATION.md](VERIFICATION.md). No physical
+device, provider-to-Jobber field passage, customer acknowledgment, analytics
+receipt or report-dimension setup is certified by source tests. Private integration
+and existing-monitor changes are documented outside this public repository.
+The local card candidate remains draft pending the final artwork export, live
+route check and physical proof scan; no print order is authorized.
+
+Rollback must preserve the printed `/card` endpoint: revert faulty application
+code to a working release while routing both card paths to a functioning owned
+quote page, retaining fixed tags where safe. Do not delete the entry after cards
+are distributed. Restore only the specific failed integration/task change from
+its backup, preserving newer edits, then recheck route and delivery evidence.
+
 ## Published: Visible optional service and location — November 5, 2026 Eastern
 
 Sean approved publication in this implementation thread. [PR #32](https://github.com/seanpr1/magnolia-gardens/pull/32)
