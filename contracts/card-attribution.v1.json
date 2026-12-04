@@ -1,0 +1,25 @@
+{
+  "version": "1",
+  "entryUrl": "https://magnoliagardenslandscaping.com/card",
+  "redirectStatus": 302,
+  "entryPaths": ["/card", "/card/"],
+  "destination": "/estimate/?utm_source=business_card&utm_medium=print&utm_campaign=evergreen&utm_content=owner_card&card_entry=owner_card",
+  "marker": {"name": "card_entry", "value": "owner_card", "occurrences": 1},
+  "storageKey": "mg_card_touch_v1",
+  "ttlMinutes": 30,
+  "expiryBasis": "latest qualifying landing document; getters and internal navigation do not renew",
+  "fixedPayload": {
+    "card_source": "business_card",
+    "card_medium": "print",
+    "card_campaign": "evergreen",
+    "card_variant": "owner_card",
+    "card_entry_path": "/card",
+    "card_touch_version": "1"
+  },
+  "capturedPayload": {"card_touch_at": "UTC ISO timestamp of the qualifying document load"},
+  "analytics": {
+    "entryEvent": "mg_card_entry",
+    "unit": "tagged landing document load, not a unique physical scan",
+    "properties": {"card_source": "business_card", "card_variant": "owner_card"}
+  }
+}
