@@ -35,6 +35,37 @@ Service-page static text links use `data-sms-service` (`mowing`, `maintenance`, 
 
 ## Forms and measurement
 
+### Owned business-card entry
+
+Root `_redirects` owns `/card` and `/card/`: fixed server-side 302 rules to the
+existing `/estimate/` page. `scripts/build.cjs` deliberately publishes that file
+verbatim. The destination tags and `card_entry=owner_card` marker are stable for
+printed cards; `owner_card` identifies the channel, not a physical card or batch.
+Do not accept redirect destinations from query input or put customer information
+in the route. The machine-readable contract is `contracts/card-attribution.v1.json`
+(repository documentation, excluded from the deployment).
+
+`campaign-context.js` preserves its original first-touch behavior and independently
+captures a validated card touch once per marked estimate document. Its separate
+`mg_card_touch_v1` session storage expires 30 minutes after that document load.
+Ordinary navigation and reads do not renew it; a new qualifying document can.
+`MG_CAMPAIGN.getCard()` returns a defensive public-field snapshot or null. Its
+`apply` removes all incoming card fields before applying only validated context.
+Keep metadata separate from the customer's inquiry and preserve `source=instant-estimator`.
+
+`form-metrics.js` alone emits `mg_card_entry`, through the existing production
+gate and provider queue. Do not wire the event again in page markup. Form events
+receive only fixed `card_source`/`card_variant` values; terminal events use the
+submission snapshot. Precise timestamps, intake references and personal data are
+operational fields, never analytics properties. See [verification](VERIFICATION.md)
+for counting, expiry, no-JavaScript and live-integration limits.
+
+Cloudflare Pages and Netlify interpret the built `_redirects`; a Python static
+server does not. Before release, inspect dashboard rules and Pages Functions for
+interception. [Cloudflare's redirect documentation](https://developers.cloudflare.com/pages/configuration/redirects/)
+confirms destination query strings and 302 support; requests served by Pages
+Functions bypass this file. Preserve the printed owned endpoint during rollback.
+
 | Responsibility | Source |
 |---|---|
 | Shared validation, transport and final delivery state | `assets/form-core.js` |

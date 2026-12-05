@@ -14,7 +14,7 @@
   if(['compact','midsize','spacious','estate'].includes(params.get('size')))form.elements.lawn_size.value=params.get('size');
   if(['weekly','biweekly','onetime'].includes(params.get('freq')))form.elements.frequency.value=params.get('freq');
   function updateTextLinks(){
-    document.querySelectorAll('[href^="sms:"]').forEach(a=>{a.href=core.smsHref(service.value);});
+    document.querySelectorAll('[href^="sms:"]').forEach(a=>{a.href=core.smsHref(service.value,'property');});
   }
   updateTextLinks();
   service.addEventListener('change',()=>{form.elements.lawn_size.value='';form.elements.frequency.value='';updateTextLinks();});
@@ -25,7 +25,7 @@
   document.addEventListener('keydown',()=>{touch=false;},true);
   document.querySelectorAll('[href^="sms:"],[href^="tel:"]').forEach(a=>a.addEventListener('click',()=>{
     const text=a.getAttribute('href').startsWith('sms:');
-    if(text)a.href=core.smsHref(service.value);
+    if(text)a.href=core.smsHref(service.value,'property');
     core.track(text?'click_to_text':'click_to_call',{location:'quick_request'});
   }));
   core.bind(form,{
@@ -42,7 +42,7 @@
       const target=touch?error:info.field;
       if(target){target.focus({preventScroll:true});target.scrollIntoView({block:'nearest'});}
     },
-    onBusy:busy=>{error.hidden=true;button.textContent=busy?'Sending…':'Request my quote';},
+    onBusy:busy=>{error.hidden=true;button.textContent=busy?'Sending…':'Request a quote';},
     onResult:status=>{
       form.hidden=true;result.hidden=false;
       const title=status==='accepted'?'Your request was sent.':'We couldn’t confirm delivery.';

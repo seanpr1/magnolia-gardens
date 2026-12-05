@@ -9,9 +9,11 @@ const assert=require('node:assert/strict');
 const root=path.resolve(process.env.SITE_ROOT||path.resolve(__dirname,'..'));
 const read=p=>fs.readFileSync(path.join(root,p),'utf8');
 let assertions=0;
-function setup(file,query='',mode='ok'){
+function setup(file,query='',mode='ok',options={}){
  const dom=new JSDOM(read(file),{url:'https://example.invalid/'+file.replace('index.html','')+query,runScripts:'outside-only'});
  const w=dom.window,posts=[],events=[],errors=[];
+ if(options.now)w.Date.now=()=>options.now.value;
+ for(const [key,value] of Object.entries(options.storage||{}))w.sessionStorage.setItem(key,value);
  w.fetch=async(url,opts)=>{posts.push({url,data:Object.fromEntries(opts.body.entries())});if(mode==='network')throw Error('offline');if(mode==='timeout')return new Promise(()=>{});return{ok:mode==='ok',status:mode==='ok'?200:422};};
  const set=w.setTimeout.bind(w);w.setTimeout=(fn,ms)=>set(fn,ms===15000?(mode==='timeout'?5:100):0);
  w.AbortController=AbortController;w.scrollTo=()=>{};w.HTMLElement.prototype.scrollIntoView=()=>{};
@@ -33,6 +35,67 @@ function oneRequired(form,visibleFields=['phone']){
  assertions++;
 }
 (async()=>{
+ // Card visitors use the same rendered phone-only form and single transport.
+ const cardQuery='?utm_source=business_card&utm_medium=print&utm_campaign=evergreen&utm_content=owner_card&card_entry=owner_card';
+ const cardFields=['card_source','card_medium','card_campaign','card_variant','card_entry_path','card_touch_at','card_touch_version'];
+ const clock={value:Date.parse('2026-12-04T17:00:00.000Z')};
+ const earlier=setup('projects/index.html','?utm_source=google&utm_medium=organic&utm_campaign=original','ok',{now:clock});
+ const priorStorage=Object.fromEntries(Object.entries(earlier.w.sessionStorage));
+ earlier.dom.window.close();
+ for(const prior of [false,true])for(const fullDetails of [false,true]){
+  const h=setup('estimate/index.html',cardQuery,'ok',{now:clock,storage:prior?priorStorage:{}});
+  h.w.eval(read('assets/quick-request.js'));
+  const f=h.$('#quickRequest');oneRequired(f);
+  assert.equal(h.$('h1').textContent,'Request a quote for your property.');
+  assert.equal(h.$('#requestSubmit').textContent,'Request a quote');
+  assert.equal(h.$('.work-link a').getAttribute('href'),'/projects/');
+  assert.match(decodeURIComponent(h.$('[data-contact=text]').href),/my property/);
+  assert.equal(h.$('.service-descriptor').textContent,'Residential and commercial landscaping.');
+  assert.doesNotMatch(h.$('main').textContent,/your yard|—/);
+  f.elements.phone.value='4235550100';
+  if(fullDetails){
+   f.querySelector('details').open=true;
+   f.elements.service.value='mulch';f.elements.service.dispatchEvent(new h.w.Event('change'));
+   f.elements.name.value='Synthetic Example';f.elements.email.value='example@example.invalid';
+   f.elements.address.value='37664';f.elements.message.value='Please quote the front beds';
+  }
+  // Hidden inputs are untrusted: validated context must replace their values.
+  for(const key of cardFields){const input=h.w.document.createElement('input');input.type='hidden';input.name=key;input.value='untrusted';f.append(input);}
+  h.submit(f);h.submit(f);await h.settle();h.submit(f);await h.settle();
+  assert.equal(h.posts.length,1);
+  const payload=h.posts[0].data;
+  assert.equal(payload.source,'instant-estimator');
+  assert.equal(payload.utm_source,prior?'google':'business_card');
+  assert.equal(payload.utm_campaign,prior?'original':'evergreen');
+  assert.equal(payload.landing_path,prior?'/projects/':'/estimate/');
+  assert.equal(payload.card_source,'business_card');assert.equal(payload.card_medium,'print');
+  assert.equal(payload.card_campaign,'evergreen');assert.equal(payload.card_variant,'owner_card');
+  assert.equal(payload.card_entry_path,'/card');assert.equal(payload.card_touch_version,'1');
+  assert.equal(payload.card_touch_at,new Date(clock.value).toISOString());
+  assert.ok(payload.submission_id);assert.ok(!Number.isNaN(Date.parse(payload.submitted_at)));
+  assert.equal(payload.message,fullDetails?'Please quote the front beds':'');
+  assert.equal(payload.project_scope,payload.message);
+  assert.equal(payload.email,fullDetails?'example@example.invalid':'');
+  assert.equal(payload.service,fullDetails?'Mulch & beds':'Not specified');
+  assert.doesNotMatch(JSON.stringify(h.events),/4235550100|Synthetic Example|front beds|example@example|card_touch_at|submission_id|untrusted/);
+  for(const event of h.events.filter(e=>['mg_form_attempt','mg_form_accepted','lead_submit','generate_lead'].includes(e[1]))){
+   assert.equal(event[2].card_source,'business_card');assert.equal(event[2].card_variant,'owner_card');
+  }
+  h.dom.window.close();assertions++;
+ }
+ // Keeping the marked document open cannot recapture an expired touch on submit.
+ for(const query of [cardQuery,'?card_entry=unknown','?card_entry=owner_card&card_entry=owner_card','']){
+  const now={value:clock.value};
+  const h=setup('estimate/index.html',query,'ok',{now});h.w.eval(read('assets/quick-request.js'));
+  const f=h.$('#quickRequest');f.elements.phone.value='4235550100';
+  for(const key of cardFields){const input=h.w.document.createElement('input');input.type='hidden';input.name=key;input.value='stale';f.append(input);}
+  const entryCount=h.events.filter(e=>e[1]==='mg_card_entry').length;
+  now.value+=30*60*1000+1;h.submit(f);await h.settle();
+  assert.equal(h.posts.length,1);for(const key of cardFields)assert.equal(key in h.posts[0].data,false);
+  assert.equal(h.events.filter(e=>e[1]==='mg_card_entry').length,entryCount);
+  for(const event of h.events.filter(e=>['mg_form_attempt','mg_form_accepted'].includes(e[1])))assert.equal('card_source' in event[2],false);
+  h.dom.window.close();assertions++;
+ }
  // Legacy initial/reset contracts become idle/submitting visibility checks.
  // Each controller is terminal; there is no old estimator screen to reset.
  {
@@ -113,7 +176,7 @@ function oneRequired(form,visibleFields=['phone']){
   Object.defineProperty(h.w.navigator,'userAgent',{value:'Mozilla/5.0 (iPhone; CPU iPhone OS 18_0 like Mac OS X)'});
   h.w.eval(read('assets/quick-request.js'));
   const sms=h.$('[data-contact=text]'),service=h.$('#quickRequest').elements.service;
-  assert.match(sms.href,/&body=/);assert.match(decodeURIComponent(sms.href),/yard cleanup/);
+  assert.match(sms.href,/&body=/);assert.match(decodeURIComponent(sms.href),/property cleanup/);
   service.value='mulch';service.dispatchEvent(new h.w.Event('change'));
   assert.match(decodeURIComponent(sms.href),/mulch and beds/);assert.equal(h.posts.length,0);
   h.dom.window.close();assertions++;

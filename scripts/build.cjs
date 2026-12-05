@@ -7,7 +7,7 @@ const cp = require('node:child_process');
 const crypto = require('node:crypto');
 const ROOT = path.resolve(__dirname, '..');
 const PUBLIC_DIRS = ['assets', 'areas', 'services', 'estimate', 'apply', 'hiring', 'quote', 'privacy', 'projects', 'customers'];
-const PUBLIC_FILES = new Set(['index.html', '404.html', 'robots.txt', 'sitemap.xml', 'llms.txt', 'CNAME', 'site.webmanifest']);
+const PUBLIC_FILES = new Set(['index.html', '404.html', 'robots.txt', 'sitemap.xml', 'llms.txt', 'CNAME', 'site.webmanifest', '_redirects']);
 const ASSET_TYPES = new Set(['.html', '.css', '.js', '.json', '.webmanifest', '.svg', '.png', '.jpg', '.jpeg', '.webp', '.avif', '.ico', '.woff', '.woff2', '.txt', '.xml']);
 const CONTACT_KEYS = ['phoneDisplay', 'phoneE164', 'phoneParenthesized', 'phoneSchema', 'telHref', 'smsHref', 'email', 'ownerEmail', 'hiringEmail', 'facebookUrl'];
 

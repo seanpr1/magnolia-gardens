@@ -35,7 +35,7 @@
         metric('accepted');
         var props = metric('values') || { form_location: cfg.location };
         track('lead_submit', props);
-        track('generate_lead', { form_id: form.id || 'quoteBlockForm' });
+        track('generate_lead', Object.assign({}, props, { form_id: form.id || 'quoteBlockForm' }));
       } else metric('error', status);
     }
     async function submit(event) {
@@ -71,9 +71,10 @@
           : Date.now().toString(36) + '-' + Math.random().toString(36).slice(2);
         payload.set('submission_id', requestId);
         if (cfg.preparePayload) cfg.preparePayload(payload);
-        metric('capture');
         // Apply last so legacy adapter metadata cannot reintroduce raw URLs.
-        try { if (window.MG_CAMPAIGN) window.MG_CAMPAIGN.apply(payload); } catch (_) {}
+        var submittedCard = null;
+        try { if (window.MG_CAMPAIGN) submittedCard = window.MG_CAMPAIGN.apply(payload) || null; } catch (_) {}
+        metric('capture', submittedCard);
         controls = Array.from(form.querySelectorAll('input,textarea,select,button')).map(function (element) { return { element: element, disabled: element.disabled }; });
         form.setAttribute('aria-busy', 'true');
         controls.forEach(function (record) { record.element.disabled = true; });
@@ -94,12 +95,13 @@
     form.noValidate = true;
     return api;
   }
-  function smsHref(topic) {
+  function smsHref(topic, context) {
     var labels = { mowing: 'recurring mowing', maintenance: 'full grounds care', cleanup: 'a yard cleanup', mulch: 'mulch and beds', brush: 'brush clearing' };
+    if (context === 'property') labels.cleanup = 'a property cleanup';
     var base = window.MG_SITE_CONFIG && window.MG_SITE_CONFIG.contact && window.MG_SITE_CONFIG.contact.smsHref;
     if (!base) return '';
     var apple = /iPad|iPhone|iPod/.test(navigator.userAgent) || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1);
-    var description = Object.prototype.hasOwnProperty.call(labels, topic) ? labels[topic] : 'my yard';
+    var description = Object.prototype.hasOwnProperty.call(labels, topic) ? labels[topic] : context === 'property' ? 'my property' : 'my yard';
     return base + (apple ? '&' : '?') + 'body=' + encodeURIComponent('Hi Magnolia Gardens, I would like a quote for ' + description + '.');
   }
   function recoveryDetails(form) {
