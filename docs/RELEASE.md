@@ -1,5 +1,43 @@
 # Website release record
 
+## Published: Owned card inquiry flow — December 5, 2026 Eastern
+
+Sean explicitly approved publishing PR #34. The reviewed head
+`86213a80411e3a277062a8c69aef8986a4a8c881` and main baseline were unchanged
+at release preflight. All Site and hosting checks passed, with no unresolved
+review threads. [PR #34](https://github.com/seanpr1/magnolia-gardens/pull/34)
+merged at 9:44 a.m. Eastern as `be43fa08504a39a71a70ec159445f91206e82dcd`.
+Its tree matches the tested draft. Cloudflare deployment
+`30a66639-c0fa-4cc0-b3d3-0e9256b304ff` and the post-merge Site check passed.
+
+At 9:47–9:48 a.m. Eastern, the ordinary production `/version.json` identified
+that clean production/main revision. Both `/card` and `/card/` returned 302 to
+the exact fixed tagged `/estimate/` target, then 200. Six existing critical
+pages returned 200, and all 11 locally referenced estimate-page assets matched
+the reviewed build byte-for-byte. This verifies the effective production
+route; authenticated dashboard rule inventory remains separate.
+
+Twelve read-only isolated Chrome checks passed on production: exact revision,
+both card routes, quote copy, initialized card attribution, phone as the sole
+required field, native call/text links, project navigation and card retention.
+The 390px and 1440px layouts had no horizontal overflow and 50px controls;
+both screenshots were visually inspected. All POSTs and external analytics
+were blocked; no inquiry was submitted. Physical phones/native apps, real
+provider-to-Jobber card passage, acknowledgments and analytics account receipt
+are not certified by these checks. The earlier 32 mocked browser checks and
+full repository gate apply to the unchanged application tree.
+
+The live card measurement window begins December 5, 2026 at this verified
+release. Personal and general card artwork use the same fixed `/card` URL,
+so the existing `owner_card` contract value does not distinguish their designs.
+Digital artwork/export scan checks are complete; printer-specific setup and a
+physical proof remain required before ordering.
+
+This follow-up updates release documentation only and does not change site
+application bytes. Preserve both card endpoints during rollback as described
+below. The previous deployment `f0723f14` lacks those endpoints, so reverting
+to it alone would not satisfy that rollback requirement.
+
 ## DRAFT: Owned card inquiry flow — December 4, 2026 Eastern
 
 Branch `codex/card-inquiry-flow-2026-12-04` starts from current remote main
