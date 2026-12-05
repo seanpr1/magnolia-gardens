@@ -2,8 +2,10 @@
 
 ## Business-card contract and launch checks — December 4, 2026
 
-The card flow is a draft until the production revision and both redirect paths
-are verified after an authorized release. The QR payload is the owned `/card`
+The card flow was published and verified on December 5, 2026 at 9:47–9:48 a.m.
+Eastern, following Sean's explicit release approval; see [RELEASE.md](RELEASE.md)
+for the revision, redirect checks and remaining verification limits.
+The QR payload is the owned `/card`
 URL. `mg_card_entry` counts qualifying **tagged landing document loads**, including
 reloads and shared/bookmarked tagged URLs. It does not establish unique people,
 physical scans or distributed cards. Retained context on internal navigation
